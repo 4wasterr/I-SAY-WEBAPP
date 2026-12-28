@@ -186,7 +186,7 @@ export function DevicesView() {
   return (
     <div>
       {/* Header Row */}
-      <div className="isay-enter-1 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="isay-enter-1 relative z-30 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[#1c224c]">
           Devices
         </h1>
@@ -243,7 +243,7 @@ export function DevicesView() {
       <div
         role="tablist"
         aria-label="Filter devices by connection status"
-        className="isay-enter-2 mt-6 flex items-center gap-6 border-b border-[#eef1f9]"
+        className="isay-enter-2 relative z-10 mt-6 flex items-center gap-6 border-b border-[#eef1f9]"
       >
         {FILTER_TABS.map((tab) => {
           const isActive = filter === tab.id;
@@ -268,7 +268,10 @@ export function DevicesView() {
       </div>
 
       {/* Devices Table */}
-      <div ref={tableRef} className="isay-enter-3 mt-4 overflow-x-auto">
+      <div
+        ref={tableRef}
+        className="isay-enter-3 relative z-10 mt-4 overflow-x-auto pb-28 -mb-28 lg:overflow-visible lg:pb-0 lg:mb-0"
+      >
         <table className="w-full min-w-[640px] border-collapse text-left">
           <thead>
             <tr className="border-b border-[#eef1f9] text-[12px] font-medium text-[#7b83a3]">
@@ -369,7 +372,7 @@ export function DevicesView() {
                     {openRowMenuId === device.id && (
                       <div
                         role="menu"
-                        className="isay-enter-1 absolute top-12 right-0 z-30 w-48 rounded-xl border border-[#e3e8f6] bg-white p-1.5 text-left shadow-[0_14px_34px_-12px_rgba(20,25,66,0.2)]"
+                        className="isay-dropdown-enter absolute top-[calc(100%-8px)] right-0 z-40 w-48 rounded-xl border border-[#e3e8f6] bg-white p-1.5 text-left shadow-[0_14px_34px_-12px_rgba(20,25,66,0.2)]"
                       >
                         <button
                           type="button"

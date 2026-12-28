@@ -4,12 +4,14 @@ interface IsayLogoProps {
   className?: string;
   wordmarkClassName?: string;
   size?: "default" | "lg";
+  iconOnly?: boolean;
 }
 
 export function IsayLogo({
   className = "",
   wordmarkClassName = "text-white",
   size = "default",
+  iconOnly = false,
 }: IsayLogoProps) {
   const gradientId = useId();
   const iconDim = size === "lg" ? 42 : 34;
@@ -56,11 +58,13 @@ export function IsayLogo({
         />
       </svg>
 
-      <span
-        className={`${size === "lg" ? "text-[26px]" : "text-[21px]"} font-bold tracking-[-0.02em] ${wordmarkClassName}`}
-      >
-        I-SAY
-      </span>
+      {!iconOnly && (
+        <span
+          className={`${size === "lg" ? "text-[26px]" : "text-[21px]"} font-bold tracking-[-0.02em] ${wordmarkClassName}`}
+        >
+          I-SAY
+        </span>
+      )}
     </div>
   );
 }

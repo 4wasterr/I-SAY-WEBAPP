@@ -91,6 +91,8 @@ const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     timestamp: "Dec 29",
     category: "info",
     read: false,
+    actionLabel: "View teacher",
+    actionHref: "/teachers",
   },
   {
     id: "notif-library-registered",

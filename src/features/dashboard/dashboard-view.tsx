@@ -79,7 +79,7 @@ export function DashboardView() {
   return (
     <div>
       {/* Header Row */}
-      <div className="isay-enter-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="isay-enter-1 relative z-30 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[#1c224c]">
           Dashboard
         </h1>
@@ -124,7 +124,7 @@ export function DashboardView() {
       </div>
 
       {/* 2-Column Content Grid */}
-      <div className="mt-7 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
+      <div className="relative z-10 mt-7 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
         {/* Left Column: Needs attention */}
         <section
           aria-labelledby="needs-attention-heading"

@@ -207,7 +207,7 @@ export function AdminTopbarActions() {
   ];
 
   return (
-    <div ref={containerRef} className="relative flex items-center gap-2.5">
+    <div ref={containerRef} className="relative z-40 flex shrink-0 items-center gap-2.5">
       {/* Notification Bell Button (Reference-inspired soft pill + red badge) */}
       <button
         type="button"
@@ -279,7 +279,7 @@ export function AdminTopbarActions() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="isay-enter-1 absolute top-12 right-0 z-40 w-[350px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white shadow-[0_22px_54px_-18px_rgba(20,25,66,0.24)] sm:w-[392px]"
+          className="isay-dropdown-enter absolute top-[calc(100%+8px)] right-0 z-50 w-[350px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white shadow-[0_22px_54px_-18px_rgba(20,25,66,0.24)] sm:w-[392px]"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#eef1f9] px-5 py-3.5">
@@ -416,7 +416,7 @@ export function AdminTopbarActions() {
         <div
           role="menu"
           aria-label="Profile menu"
-          className="isay-enter-1 absolute top-12 right-0 z-40 w-[256px] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white p-2 shadow-[0_22px_54px_-18px_rgba(20,25,66,0.24)]"
+          className="isay-dropdown-enter absolute top-[calc(100%+8px)] right-0 z-50 w-[256px] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white p-2 shadow-[0_22px_54px_-18px_rgba(20,25,66,0.24)]"
         >
           <div className="space-y-0.5">
             <button
@@ -738,8 +738,8 @@ export function AdminTopbarActions() {
                   >
                     <span
                       className={cn(
-                        "inline-block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform",
-                        enabled ? "translate-x-5.5" : "translate-x-1"
+                        "inline-block h-4 w-4 rounded-full bg-white shadow transition-transform",
+                        enabled ? "translate-x-6" : "translate-x-1"
                       )}
                     />
                   </button>

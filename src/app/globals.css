@@ -192,6 +192,17 @@
   }
 }
 
+@keyframes isay-dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .isay-sphere-slow {
     animation: isay-float-slow 14s ease-in-out infinite;
@@ -210,6 +221,10 @@
   }
   .isay-dash-sheet {
     animation: isay-card-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .isay-dropdown-enter {
+    transform-origin: top right;
+    animation: isay-dropdown-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .isay-enter-1 {
     animation: isay-fade-up 480ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
