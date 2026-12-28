@@ -3,19 +3,24 @@ import { useId } from "react";
 interface IsayLogoProps {
   className?: string;
   wordmarkClassName?: string;
+  size?: "default" | "lg";
 }
 
 export function IsayLogo({
   className = "",
   wordmarkClassName = "text-white",
+  size = "default",
 }: IsayLogoProps) {
   const gradientId = useId();
+  const iconDim = size === "lg" ? 42 : 34;
 
   return (
-    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <div
+      className={`inline-flex items-center ${size === "lg" ? "gap-3" : "gap-2.5"} select-none ${className}`}
+    >
       <svg
-        width="34"
-        height="34"
+        width={iconDim}
+        height={iconDim}
         viewBox="0 0 40 40"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -51,8 +56,10 @@ export function IsayLogo({
         />
       </svg>
 
-      <span className={`text-[21px] font-bold tracking-[-0.02em] ${wordmarkClassName}`}>
-        Isay
+      <span
+        className={`${size === "lg" ? "text-[26px]" : "text-[21px]"} font-bold tracking-[-0.02em] ${wordmarkClassName}`}
+      >
+        I-SAY
       </span>
     </div>
   );

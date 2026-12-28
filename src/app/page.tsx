@@ -3,8 +3,8 @@ import { AuthHeroPanel } from "@/features/auth/auth-hero-panel";
 import { SignInForm } from "@/features/auth/sign-in-form";
 
 export const metadata: Metadata = {
-  title: "Sign in — Isay Admin",
-  description: "Administrator sign in for your school on Isay.",
+  title: "Sign in — I-SAY Admin",
+  description: "Administrator sign in for your school on I-SAY.",
 };
 
 export default function SignInPage() {
