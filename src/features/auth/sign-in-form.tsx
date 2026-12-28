@@ -1,13 +1,22 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 export function SignInForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    window.setTimeout(() => {
+      router.push("/dashboard");
+    }, 320);
   }
 
   return (
@@ -78,24 +87,24 @@ export function SignInForm() {
       </div>
 
       {/* Minimalist elevated frosted card under the Sign In credentials */}
-      <div className="relative z-10 w-full max-w-[396px] rounded-2xl border border-[#e3e8f6]/90 bg-white/88 p-8 shadow-[0_20px_50px_-24px_rgba(20,25,66,0.16)] backdrop-blur-xl sm:p-9">
-        <header>
+      <div className="isay-card-enter relative z-10 w-full max-w-[460px] rounded-3xl border border-[#e3e8f6]/90 bg-white/88 p-9 shadow-[0_24px_60px_-24px_rgba(20,25,66,0.16)] backdrop-blur-xl sm:p-11">
+        <header className="isay-enter-1">
           <h1
             id="sign-in-heading"
-            className="text-[26px] font-bold tracking-[-0.02em] text-[#141942]"
+            className="text-[28px] font-bold tracking-[-0.02em] text-[#141942]"
           >
             Sign in
           </h1>
-          <p className="mt-1.5 text-[13px] text-[#6b7280]">
+          <p className="mt-1.5 text-[14px] text-[#6b7280]">
             Administrator access for your school
           </p>
         </header>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
+        <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
+          <div className="isay-enter-2">
             <label
               htmlFor="email"
-              className="mb-1.5 block text-[12px] font-medium text-[#6b7280]"
+              className="mb-1.5 block text-[13px] font-medium text-[#6b7280]"
             >
               Email
             </label>
@@ -110,14 +119,14 @@ export function SignInForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@school.edu.ph"
-              className="h-11 w-full rounded-md border border-[#d1d5db] bg-white px-3.5 text-[13.5px] text-[#111827] placeholder:text-[#6b7280] outline-none transition-colors focus:border-[#4c53e0] focus:ring-2 focus:ring-[#4c53e0]/20"
+              className="h-12 w-full rounded-lg border border-[#d1d5db] bg-white px-4 text-[14px] text-[#111827] placeholder:text-[#6b7280] outline-none transition-all duration-200 hover:border-[#b9c2d8] focus:border-[#4c53e0] focus:ring-2 focus:ring-[#4c53e0]/20"
             />
           </div>
 
-          <div>
+          <div className="isay-enter-3">
             <label
               htmlFor="current-password"
-              className="mb-1.5 block text-[12px] font-medium text-[#6b7280]"
+              className="mb-1.5 block text-[13px] font-medium text-[#6b7280]"
             >
               Password
             </label>
@@ -131,21 +140,29 @@ export function SignInForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 w-full rounded-md border border-[#d1d5db] bg-white px-3.5 text-[13.5px] text-[#111827] placeholder:text-[#6b7280] outline-none transition-colors focus:border-[#4c53e0] focus:ring-2 focus:ring-[#4c53e0]/20"
+              className="h-12 w-full rounded-lg border border-[#d1d5db] bg-white px-4 text-[14px] text-[#111827] placeholder:text-[#6b7280] outline-none transition-all duration-200 hover:border-[#b9c2d8] focus:border-[#4c53e0] focus:ring-2 focus:ring-[#4c53e0]/20"
             />
           </div>
 
-          <div className="space-y-3 pt-1">
+          <div className="isay-enter-4 space-y-3.5 pt-1">
             <button
               type="submit"
-              className="h-11 w-full cursor-pointer rounded-md bg-gradient-to-b from-[#5c63ee] to-[#464dd6] text-[13.5px] font-semibold text-white shadow-[0_2px_6px_rgba(70,77,214,0.35)] transition-[filter,transform] hover:brightness-105 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
+              disabled={isSubmitting}
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#5c63ee] to-[#464dd6] text-[14px] font-semibold text-white shadow-[0_2px_6px_rgba(70,77,214,0.35)] transition-all duration-200 hover:-translate-y-px hover:shadow-[0_6px_14px_-4px_rgba(70,77,214,0.48)] hover:brightness-105 active:translate-y-0 active:scale-[0.99] disabled:cursor-wait disabled:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
             >
-              Sign in
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <span>Sign in</span>
+              )}
             </button>
 
             <button
               type="button"
-              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border border-[#d1d5db] bg-white px-4 text-[13.5px] font-medium text-[#1f2937] transition-colors hover:bg-[#f9fafb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#d1d5db] bg-white px-4 text-[14px] font-medium text-[#1f2937] transition-all duration-200 hover:-translate-y-px hover:border-[#c3cadb] hover:bg-[#f9fafb] hover:shadow-[0_4px_10px_-6px_rgba(20,25,66,0.16)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
             >
               <svg
                 width="18"
@@ -176,13 +193,23 @@ export function SignInForm() {
           </div>
         </form>
 
-        <div className="mt-4">
+        <div className="isay-enter-5 mt-6 flex flex-col items-center gap-3.5 text-center">
           <a
             href="#forgot-password"
-            className="text-[12.5px] font-semibold text-[#464dd6] transition-colors hover:text-[#373ec0] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
+            className="text-[13px] font-semibold text-[#464dd6] transition-colors hover:text-[#373ec0] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
           >
             Forgot password?
           </a>
+
+          <p className="text-[13px] text-[#6b7280]">
+            Don&apos;t have an account yet?{" "}
+            <button
+              type="button"
+              className="cursor-pointer font-semibold text-[#464dd6] transition-colors hover:text-[#373ec0] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c53e0]"
+            >
+              Sign up
+            </button>
+          </p>
         </div>
       </div>
     </section>

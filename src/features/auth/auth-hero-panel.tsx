@@ -69,20 +69,32 @@ export function AuthHeroPanel() {
       </div>
 
       {/* Top-left Brand Mark */}
-      <div className="relative z-10">
+      <div className="isay-enter-1 relative z-10">
         <IsayLogo />
       </div>
 
-      {/* Mid-left Hero Headline */}
-      <div className="relative z-10 my-auto py-12 lg:py-0 lg:pb-10">
-        <h2 className="text-[36px] font-bold leading-[1.16] tracking-[-0.025em] text-white sm:text-[42px] lg:text-[46px]">
-          See. Sign.
-          <br />
-          Understand.
+      {/* Lower-left Hero Headline & Project Introduction */}
+      <div className="relative z-10 mt-auto pt-16 pb-2 lg:pt-24 lg:pb-4">
+        <h2 className="text-[36px] font-bold leading-[1.15] tracking-[-0.025em] text-white sm:text-[42px] lg:text-[46px]">
+          <span className="isay-enter-2 block">See. Sign.</span>
+          <span className="isay-enter-3 block">Understand.</span>
         </h2>
-      </div>
 
-      <div aria-hidden="true" className="relative z-10 hidden h-12 lg:block" />
+        <p className="isay-enter-4 mt-5 max-w-[430px] text-[14.5px] leading-[1.7] text-[#c7d0f4]/90 sm:text-[15px]">
+          I-SAY is an IoT-assisted inclusive classroom system built for Deaf and
+          mute learners — translating spoken Basic English into real-time 3D ASL
+          signing while helping schools manage classroom boxes, teachers, and
+          validated sign libraries in one place.
+        </p>
+
+        <div className="isay-enter-5 mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-[12px] font-medium tracking-wide text-[#9aa6db]/85">
+          <span>3D ASL Classroom Display</span>
+          <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#6d8cff]/70" />
+          <span>Two-Way Communication</span>
+          <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#6d8cff]/70" />
+          <span>Basic English (Ages 9–13)</span>
+        </div>
+      </div>
     </section>
   );
 }
