@@ -9,22 +9,17 @@
 ## Tech Stack (Admin Web App)
 - **Framework:** Next.js 16 (App Router) + TypeScript
 - **UI & Styling:** Tailwind CSS v4 + shadcn/ui (`src/components/ui`) + Lucide icons
-- **Data & Forms:** TanStack Table, Recharts, React Hook Form + Zod (`src/lib/validations`)
-- **Database / Auth:** Pending choice between Supabase or Firebase (wired inside `src/server/db/`)
+- **Data & Forms:** TanStack Table, Recharts, React Hook Form + Zod
+- **Database / Auth:** Pending choice between Supabase or Firebase (wired inside `src/lib/db.ts`)
 
-## Unified Full-Stack Folder Architecture
-- `src/app/(auth)/` — Public authentication routes (e.g. `/login`) without the admin sidebar.
-- `src/app/(dashboard)/` — Protected admin UI routes sharing the dashboard shell (`/`, `/users`, `/courses`, `/tracking`, `/aliases`, `/audit`).
-- `src/app/api/` — **Backend** HTTP Route Handlers (`route.ts`) for REST endpoints.
-- `src/components/ui/` — Reusable shadcn/ui primitives.
-- `src/components/layout/` — App shell components (sidebar, header).
-- `src/components/features/` — Feature-specific frontend components (`users/`, `courses/`, `tracking/`, `aliases/`, `audit/`).
-- `src/hooks/` — Custom client-side React hooks.
-- `src/lib/` — Shared utilities (`utils.ts`) and Zod validation schemas (`validations/`).
-- `src/server/` — **Backend-only** modules (`auth/permissions.ts`, `db/client.ts`, `services/`). Never import `src/server/*` into `"use client"` files.
-- `src/types/` — Shared TypeScript domain interfaces.
+## Feature-Based Folder Architecture (4 folders in `src/`)
+- `src/app/` — Thin Next.js routing layer: `(auth)/` (public login), `(dashboard)/` (admin pages), `api/` (backend Route Handlers).
+- `src/components/` — Shared UI only: `ui/` (shadcn primitives) + `admin-shell.tsx`.
+- `src/features/` — Self-contained domain modules (`users/`, `courses/`, `tracking/`, `aliases/`, `audit/`) holding each feature's types, Zod schemas, UI components, and server services.
+- `src/lib/` — Flat core infrastructure: `db.ts`, `permissions.ts`, `utils.ts`.
 
 ## Key Engineering Rules
-- Enforce Admin RBAC on the server (`src/server/auth/permissions.ts` + database rules), never only in UI components.
-- Record all admin privilege, user, course, and ASL alias mutations in `admin_audit_logs` via `src/server/services/audit.service.ts`.
+- Keep `src/app/` route files thin; place domain schemas, services, and feature components inside `src/features/<feature>/`.
+- Enforce Admin RBAC on the server (`src/lib/permissions.ts` + database rules), never only in UI components.
+- Record all admin privilege, user, course, and ASL alias mutations via `src/features/audit/service.ts`.
 - Follow Next.js 16 conventions (`next.config.ts` enables `cacheComponents: true`, so do not export `dynamic = "force-dynamic"` in Route Handlers or pages).
