@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -126,5 +126,47 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@keyframes isay-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(16px, -18px, 0) scale(1.03);
+  }
+}
+
+@keyframes isay-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.04);
+  }
+}
+
+@keyframes isay-float-extend {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(26px, -10px, 0) scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .isay-sphere-slow {
+    animation: isay-float-slow 18s ease-in-out infinite;
+  }
+  .isay-sphere-reverse {
+    animation: isay-float-reverse 22s ease-in-out infinite;
+  }
+  .isay-sphere-extend {
+    animation: isay-float-extend 16s ease-in-out infinite;
   }
 }
