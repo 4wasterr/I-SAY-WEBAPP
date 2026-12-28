@@ -8,6 +8,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export type NotificationCategory = "alert" | "review" | "info" | "success";
 
@@ -22,6 +31,13 @@ export interface AdminNotification {
   actionHref?: string;
 }
 
+export interface NotificationPreferences {
+  toastAlerts: boolean;
+  deviceOfflineAlerts: boolean;
+  signReviewAlerts: boolean;
+  teacherActivityAlerts: boolean;
+}
+
 interface ToastMessage {
   id: string;
   title: string;
@@ -31,8 +47,8 @@ interface ToastMessage {
 interface NotificationsContextValue {
   notifications: AdminNotification[];
   unreadCount: number;
-  toastsEnabled: boolean;
-  setToastsEnabled: (enabled: boolean) => void;
+  preferences: NotificationPreferences;
+  updatePreference: (key: keyof NotificationPreferences, value: boolean) => void;
   addNotification: (
     item: Omit<AdminNotification, "id" | "timestamp" | "read"> & {
       timestamp?: string;
@@ -43,40 +59,45 @@ interface NotificationsContextValue {
   markAllAsRead: () => void;
   dismissNotification: (id: string) => void;
   clearAll: () => void;
+  openSignOutConfirm: () => void;
 }
 
 const INITIAL_NOTIFICATIONS: AdminNotification[] = [
   {
     id: "notif-science-offline",
-    title: "Science room box is not connected",
-    description: "Android TV box lost connection on School Wi-Fi.",
-    timestamp: "Yesterday",
+    title: "Science Room Box Disconnected",
+    description:
+      "Android TV box in Science room lost connection on School Wi-Fi.",
+    timestamp: "Dec 29",
     category: "alert",
     read: false,
-    actionLabel: "Open Devices",
+    actionLabel: "Check device",
     actionHref: "/devices",
   },
   {
     id: "notif-classroom-words",
-    title: "Classroom words ready for review",
-    description: "4 new ASL clips are waiting for a Deaf signer check.",
-    timestamp: "2 hours ago",
+    title: "Classroom Words Ready for Review",
+    description:
+      "4 new Basic English ASL clips are waiting for a Deaf signer check.",
+    timestamp: "Dec 29",
     category: "review",
     read: false,
   },
   {
     id: "notif-ms-cruz",
-    title: "Ms. Cruz has not signed in yet",
-    description: "Teacher invite sent today at 8:40 AM.",
-    timestamp: "3 hours ago",
+    title: "Teacher Invitation Pending",
+    description:
+      "Ms. Cruz has not signed in yet since being invited today at 8:40 AM.",
+    timestamp: "Dec 29",
     category: "info",
     read: false,
   },
   {
     id: "notif-library-registered",
-    title: "Library device registered",
-    description: "Connected to School Wi-Fi and ready for sessions.",
-    timestamp: "Today, 9:12 AM",
+    title: "Library Box Registered",
+    description:
+      "Android TV box connected on School Wi-Fi and synced 200 ASL signs.",
+    timestamp: "Dec 28",
     category: "success",
     read: true,
     actionLabel: "View device",
@@ -84,25 +105,45 @@ const INITIAL_NOTIFICATIONS: AdminNotification[] = [
   },
 ];
 
-const NotificationsContext = createContext<NotificationsContextValue | null>(null);
+const NotificationsContext = createContext<NotificationsContextValue | null>(
+  null
+);
 
-export function AdminNotificationsProvider({ children }: { children: ReactNode }) {
+export function AdminNotificationsProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const router = useRouter();
   const [notifications, setNotifications] = useState<AdminNotification[]>(
     INITIAL_NOTIFICATIONS
   );
-  const [toastsEnabled, setToastsEnabled] = useState(true);
+  const [preferences, setPreferences] = useState<NotificationPreferences>({
+    toastAlerts: true,
+    deviceOfflineAlerts: true,
+    signReviewAlerts: true,
+    teacherActivityAlerts: true,
+  });
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   const showToast = useCallback(
     (title: string, description?: string) => {
-      if (!toastsEnabled) return;
+      if (!preferences.toastAlerts) return;
       const id = crypto.randomUUID();
       setToast({ id, title, description });
       window.setTimeout(() => {
         setToast((current) => (current?.id === id ? null : current));
       }, 3200);
     },
-    [toastsEnabled]
+    [preferences.toastAlerts]
+  );
+
+  const updatePreference = useCallback(
+    (key: keyof NotificationPreferences, value: boolean) => {
+      setPreferences((prev) => ({ ...prev, [key]: value }));
+    },
+    []
   );
 
   const addNotification = useCallback(
@@ -149,6 +190,15 @@ export function AdminNotificationsProvider({ children }: { children: ReactNode }
     showToast("Notifications cleared");
   }, [showToast]);
 
+  const openSignOutConfirm = useCallback(() => {
+    setSignOutOpen(true);
+  }, []);
+
+  const handleConfirmSignOut = useCallback(() => {
+    setSignOutOpen(false);
+    router.push("/");
+  }, [router]);
+
   const unreadCount = useMemo(
     () => notifications.filter((item) => !item.read).length,
     [notifications]
@@ -158,25 +208,28 @@ export function AdminNotificationsProvider({ children }: { children: ReactNode }
     () => ({
       notifications,
       unreadCount,
-      toastsEnabled,
-      setToastsEnabled,
+      preferences,
+      updatePreference,
       addNotification,
       toggleRead,
       markAsRead,
       markAllAsRead,
       dismissNotification,
       clearAll,
+      openSignOutConfirm,
     }),
     [
       notifications,
       unreadCount,
-      toastsEnabled,
+      preferences,
+      updatePreference,
       addNotification,
       toggleRead,
       markAsRead,
       markAllAsRead,
       dismissNotification,
       clearAll,
+      openSignOutConfirm,
     ]
   );
 
@@ -197,6 +250,43 @@ export function AdminNotificationsProvider({ children }: { children: ReactNode }
           )}
         </div>
       )}
+
+      {/* Sign Out Confirmation Modal */}
+      <Dialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-sm">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fdf1ef] text-[#d9483b]">
+              <LogOut className="size-5" aria-hidden="true" />
+            </span>
+            <DialogHeader className="text-left">
+              <DialogTitle className="text-[16.5px] font-semibold text-[#1c224c]">
+                Sign out of I-SAY Admin?
+              </DialogTitle>
+              <DialogDescription className="text-[13px] leading-relaxed text-[#737b9c]">
+                You will be returned to the sign-in screen and will need to sign
+                in again to manage school devices and sign libraries.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <div className="mt-3 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setSignOutOpen(false)}
+              className="h-9 cursor-pointer rounded-lg border border-[#dfe4f6] bg-white px-4 text-[13px] font-medium text-[#47507d] transition-colors hover:bg-[#f6f7fd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c59e8]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmSignOut}
+              className="h-9 cursor-pointer rounded-lg bg-[#d9483b] px-4 text-[13px] font-semibold text-white shadow-[0_3px_10px_-3px_rgba(217,72,59,0.45)] transition-colors hover:bg-[#c53c30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d9483b]"
+            >
+              Sign out
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </NotificationsContext.Provider>
   );
 }
@@ -204,7 +294,9 @@ export function AdminNotificationsProvider({ children }: { children: ReactNode }
 export function useNotifications() {
   const ctx = useContext(NotificationsContext);
   if (!ctx) {
-    throw new Error("useNotifications must be used within AdminNotificationsProvider");
+    throw new Error(
+      "useNotifications must be used within AdminNotificationsProvider"
+    );
   }
   return ctx;
 }

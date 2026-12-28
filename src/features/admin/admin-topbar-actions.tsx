@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
+  Archive,
   Bell,
-  BellOff,
+  Bug,
   CheckCheck,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   FileText,
   Info,
   LogOut,
+  MessageSquarePlus,
   Settings,
-  Sparkles,
-  Trash2,
   User,
   WifiOff,
   X,
@@ -29,56 +30,106 @@ import { cn } from "@/lib/utils";
 import {
   useNotifications,
   type NotificationCategory,
+  type NotificationPreferences,
 } from "./notifications-context";
 
-function NotificationIcon({ category }: { category: NotificationCategory }) {
-  switch (category) {
-    case "alert":
-      return (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fdf1ef] text-[#c95a49]">
-          <WifiOff className="size-4" strokeWidth={2} aria-hidden="true" />
-        </span>
-      );
-    case "review":
-      return (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eef1fe] text-[#4c59e8]">
-          <FileText className="size-4" strokeWidth={2} aria-hidden="true" />
-        </span>
-      );
-    case "success":
-      return (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf9f2] text-[#2c8a56]">
-          <CheckCircle2 className="size-4" strokeWidth={2} aria-hidden="true" />
-        </span>
-      );
-    case "info":
-      return (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f3f5fc] text-[#4c59e8]">
-          <Info className="size-4" strokeWidth={2} aria-hidden="true" />
-        </span>
-      );
-  }
+type ActiveModal =
+  | "all-notifications"
+  | "profile"
+  | "preferences"
+  | "school-settings"
+  | "feedback"
+  | "release-notes"
+  | null;
+
+function NotificationAvatar({
+  category,
+  unread,
+}: {
+  category: NotificationCategory;
+  unread: boolean;
+}) {
+  const styles: Record<NotificationCategory, { bg: string; icon: string; dot: string }> = {
+    alert: {
+      bg: "bg-[#fceae7]",
+      icon: "text-[#c95a49]",
+      dot: "bg-[#e14949]",
+    },
+    review: {
+      bg: "bg-[#e8ecfe]",
+      icon: "text-[#4c59e8]",
+      dot: "bg-[#4c59e8]",
+    },
+    success: {
+      bg: "bg-[#e2f5ea]",
+      icon: "text-[#2c8a56]",
+      dot: "bg-[#2c8a56]",
+    },
+    info: {
+      bg: "bg-[#ebf0ff]",
+      icon: "text-[#4c59e8]",
+      dot: "bg-[#4c59e8]",
+    },
+  };
+
+  const theme = styles[category];
+
+  return (
+    <span
+      className={cn(
+        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+        theme.bg,
+        theme.icon
+      )}
+    >
+      {category === "alert" && (
+        <WifiOff className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+      )}
+      {category === "review" && (
+        <FileText className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+      )}
+      {category === "success" && (
+        <CheckCircle2 className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+      )}
+      {category === "info" && (
+        <Info className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+      )}
+
+      {unread && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute top-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-white",
+            theme.dot
+          )}
+        />
+      )}
+    </span>
+  );
 }
 
 export function AdminTopbarActions() {
   const {
     notifications,
     unreadCount,
-    toastsEnabled,
-    setToastsEnabled,
+    preferences,
+    updatePreference,
     addNotification,
     toggleRead,
     markAsRead,
     markAllAsRead,
     dismissNotification,
     clearAll,
+    openSignOutConfirm,
   } = useNotifications();
 
   const [openMenu, setOpenMenu] = useState<"notifications" | "profile" | null>(
     null
   );
-  const [notifTab, setNotifTab] = useState<"all" | "unread">("all");
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [modalFilter, setModalFilter] = useState<"all" | "unread">("all");
+  const [feedbackText, setFeedbackText] = useState("");
+  const [feedbackType, setFeedbackType] = useState<"feedback" | "bug">("feedback");
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -108,14 +159,56 @@ export function AdminTopbarActions() {
     };
   }, [openMenu]);
 
-  const visibleNotifications =
-    notifTab === "unread"
+  const modalNotifications =
+    modalFilter === "unread"
       ? notifications.filter((item) => !item.read)
       : notifications;
 
+  function handleFeedbackSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!feedbackText.trim()) return;
+    addNotification({
+      title:
+        feedbackType === "bug"
+          ? "Issue report submitted"
+          : "Feedback sent to I-SAY team",
+      description: feedbackText.trim().slice(0, 90),
+      category: "success",
+    });
+    setFeedbackText("");
+    setActiveModal(null);
+  }
+
+  const PREF_ROWS: {
+    key: keyof NotificationPreferences;
+    label: string;
+    desc: string;
+  }[] = [
+    {
+      key: "toastAlerts",
+      label: "Live pop-up banners",
+      desc: "Show brief corner toasts when new events arrive.",
+    },
+    {
+      key: "deviceOfflineAlerts",
+      label: "Classroom box offline alerts",
+      desc: "Notify immediately when an Android TV box disconnects.",
+    },
+    {
+      key: "signReviewAlerts",
+      label: "Sign library reviews",
+      desc: "Notify when ASL clips need Deaf signer validation.",
+    },
+    {
+      key: "teacherActivityAlerts",
+      label: "Teacher invite & account updates",
+      desc: "Notify when invited teachers sign in or need a resend.",
+    },
+  ];
+
   return (
-    <div ref={containerRef} className="relative flex items-center gap-2">
-      {/* Notification Bell Trigger */}
+    <div ref={containerRef} className="relative flex items-center gap-2.5">
+      {/* Notification Bell Button (Reference-inspired soft pill + red badge) */}
       <button
         type="button"
         onClick={() =>
@@ -131,21 +224,21 @@ export function AdminTopbarActions() {
             : "Notifications"
         }
         className={cn(
-          "relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c59e8]",
+          "relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c59e8]",
           openMenu === "notifications"
-            ? "border-[#cfd7fb] bg-[#f3f5ff] text-[#4c59e8]"
-            : "border-[#eaedf8] bg-white text-[#47507d] hover:border-[#d8dff8] hover:bg-[#f7f8fe] hover:text-[#1c224c]"
+            ? "bg-[#e7ecfe] text-[#4c59e8]"
+            : "bg-[#f1f3fb] text-[#2d3566] hover:bg-[#e8ecfa] hover:text-[#1c224c]"
         )}
       >
-        <Bell className="size-[17px]" strokeWidth={1.9} aria-hidden="true" />
+        <Bell className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#4c59e8] px-1 text-[10.5px] font-bold text-white ring-2 ring-white">
-            {unreadCount > 9 ? "9+" : unreadCount}
+          <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e14949] px-1 text-[10.5px] font-bold text-white ring-2 ring-white">
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Profile Trigger */}
+      {/* Profile Pill Trigger (Reference-inspired Avatar + Name + Role + Chevron) */}
       <button
         type="button"
         onClick={() =>
@@ -155,18 +248,22 @@ export function AdminTopbarActions() {
         aria-haspopup="menu"
         aria-label="Open profile menu"
         className={cn(
-          "inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border pr-2.5 pl-1.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c59e8]",
+          "inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-xl px-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c59e8] sm:pr-3",
           openMenu === "profile"
-            ? "border-[#cfd7fb] bg-[#f3f5ff]"
-            : "border-[#eaedf8] bg-white hover:border-[#d8dff8] hover:bg-[#f7f8fe]"
+            ? "bg-[#e7ecfe]"
+            : "bg-[#f1f3fb] hover:bg-[#e8ecfa]"
         )}
       >
-        <span className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#5c63ee] to-[#464dd6] text-[11.5px] font-semibold text-white">
-          AP
-          <span
-            aria-hidden="true"
-            className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-[#2c8a56] ring-2 ring-white"
-          />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#dde3fd] text-[13px] font-bold text-[#464dd6]">
+          A
+        </span>
+        <span className="hidden text-left sm:block">
+          <span className="block text-[12.5px] font-semibold leading-tight text-[#1c224c]">
+            Ariane Fetalvo
+          </span>
+          <span className="block text-[11px] leading-tight text-[#737b9c]">
+            School Admin
+          </span>
         </span>
         <ChevronDown
           className={cn(
@@ -177,290 +274,390 @@ export function AdminTopbarActions() {
         />
       </button>
 
-      {/* Notification Bar Panel */}
+      {/* Notification Bar Popover (Reference-inspired card rows + footer) */}
       {openMenu === "notifications" && (
         <div
           role="dialog"
           aria-label="Notifications"
-          className="isay-enter-1 absolute top-12 right-0 z-40 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white shadow-[0_20px_50px_-18px_rgba(20,25,66,0.22)] sm:w-[380px]"
+          className="isay-enter-1 absolute top-12 right-0 z-40 w-[350px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white shadow-[0_22px_54px_-18px_rgba(20,25,66,0.24)] sm:w-[392px]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#eef1f9] px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[14.5px] font-semibold text-[#1c224c]">
-                Notifications
-              </h2>
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-[#eef1fe] px-2 py-0.5 text-[11px] font-semibold text-[#4c59e8]">
-                  {unreadCount} new
-                </span>
-              )}
-            </div>
+          <div className="flex items-center justify-between border-b border-[#eef1f9] px-5 py-3.5">
+            <h2 className="text-[15.5px] font-semibold text-[#1c224c]">
+              Notifications
+            </h2>
 
             <div className="flex items-center gap-1">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={markAllAsRead}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-[#4c59e8] transition-colors hover:bg-[#f2f4ff]"
-                >
-                  <CheckCheck className="size-3.5" aria-hidden="true" />
-                  <span>Mark all read</span>
-                </button>
-              )}
-              {notifications.length > 0 && (
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  aria-label="Clear all notifications"
-                  title="Clear all"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#7c84a4] transition-colors hover:bg-[#f4f6fc] hover:text-[#c95a49]"
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={markAllAsRead}
+                disabled={unreadCount === 0}
+                aria-label="Mark all notifications as read"
+                title="Mark all as read"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#47507d] transition-colors hover:bg-[#f2f4fd] hover:text-[#4c59e8] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <CheckCheck className="size-[17px]" strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={clearAll}
+                disabled={notifications.length === 0}
+                aria-label="Archive all notifications"
+                title="Clear all notifications"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#47507d] transition-colors hover:bg-[#f2f4fd] hover:text-[#c95a49] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Archive className="size-[16px]" strokeWidth={1.9} aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="flex items-center justify-between border-b border-[#eef1f9] px-4">
-            <div className="flex items-center gap-4">
+          {/* Scrollable Card List */}
+          <div className="max-h-[360px] overflow-y-auto p-2.5">
+            {notifications.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f6fc] text-[#7c84a4]">
+                  <CheckCheck className="size-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-[13.5px] font-semibold text-[#1c224c]">
+                  All caught up
+                </p>
+                <p className="mt-1 text-[12px] text-[#767e9e]">
+                  No new notifications from your school boxes or teachers.
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-1.5">
+                {notifications.map((item) => (
+                  <li
+                    key={item.id}
+                    className={cn(
+                      "group relative flex items-start gap-3.5 rounded-xl p-3.5 transition-colors",
+                      !item.read
+                        ? "bg-[#f5f7fe] hover:bg-[#eef2fe]"
+                        : "bg-white hover:bg-[#f7f8fd]"
+                    )}
+                  >
+                    <NotificationAvatar
+                      category={item.category}
+                      unread={!item.read}
+                    />
+
+                    <div className="min-w-0 flex-1 pr-5">
+                      {item.actionHref ? (
+                        <Link
+                          href={item.actionHref}
+                          onClick={() => {
+                            markAsRead(item.id);
+                            setOpenMenu(null);
+                          }}
+                          className="block"
+                        >
+                          <p className="text-[13.5px] font-semibold leading-snug text-[#1c224c] group-hover:text-[#4c59e8]">
+                            {item.title}
+                          </p>
+                          <p className="mt-1 text-[12.5px] leading-relaxed text-[#6b7394]">
+                            {item.description}
+                          </p>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => toggleRead(item.id)}
+                          className="block w-full cursor-pointer text-left"
+                        >
+                          <p className="text-[13.5px] font-semibold leading-snug text-[#1c224c]">
+                            {item.title}
+                          </p>
+                          <p className="mt-1 text-[12.5px] leading-relaxed text-[#6b7394]">
+                            {item.description}
+                          </p>
+                        </button>
+                      )}
+
+                      <p className="mt-1.5 text-[11.5px] text-[#8d95b5]">
+                        {item.timestamp}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => dismissNotification(item.id)}
+                      aria-label={`Dismiss ${item.title}`}
+                      className="absolute top-3 right-2.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#9aa2c2] opacity-0 transition-all hover:bg-white hover:text-[#1c224c] focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                      <X className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Footer: See All Notifications > */}
+          <div className="border-t border-[#eef1f9] bg-white">
+            <button
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                setModalFilter("all");
+                setActiveModal("all-notifications");
+              }}
+              className="flex w-full cursor-pointer items-center justify-center gap-1 py-3 text-[13px] font-medium text-[#47507d] transition-colors hover:bg-[#f7f8fe] hover:text-[#4c59e8]"
+            >
+              <span>See All Notifications</span>
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Profile Menu Dropdown (Reference-inspired clean vertical menu tailored for I-SAY) */}
+      {openMenu === "profile" && (
+        <div
+          role="menu"
+          aria-label="Profile menu"
+          className="isay-enter-1 absolute top-12 right-0 z-40 w-[256px] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white p-2 shadow-[0_22px_54px_-18px_rgba(20,25,66,0.24)]"
+        >
+          <div className="space-y-0.5">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                setActiveModal("profile");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#1c224c] transition-colors hover:bg-[#f4f6fd]"
+            >
+              <User className="size-[17px] text-[#5c648a]" strokeWidth={1.8} aria-hidden="true" />
+              <span>Profile</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                setActiveModal("preferences");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#1c224c] transition-colors hover:bg-[#f4f6fd]"
+            >
+              <Bell className="size-[17px] text-[#5c648a]" strokeWidth={1.8} aria-hidden="true" />
+              <span>Notification Preferences</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                setActiveModal("school-settings");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#1c224c] transition-colors hover:bg-[#f4f6fd]"
+            >
+              <Settings className="size-[17px] text-[#5c648a]" strokeWidth={1.8} aria-hidden="true" />
+              <span>School Settings</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                setFeedbackType("feedback");
+                setActiveModal("feedback");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#1c224c] transition-colors hover:bg-[#f4f6fd]"
+            >
+              <MessageSquarePlus className="size-[17px] text-[#5c648a]" strokeWidth={1.8} aria-hidden="true" />
+              <span>Give Feedback</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                setFeedbackType("bug");
+                setActiveModal("feedback");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#1c224c] transition-colors hover:bg-[#f4f6fd]"
+            >
+              <Bug className="size-[17px] text-[#5c648a]" strokeWidth={1.8} aria-hidden="true" />
+              <span>Report a Bug</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                setActiveModal("release-notes");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#1c224c] transition-colors hover:bg-[#f4f6fd]"
+            >
+              <FileText className="size-[17px] text-[#5c648a]" strokeWidth={1.8} aria-hidden="true" />
+              <span>Release Notes</span>
+            </button>
+          </div>
+
+          <div className="mt-1.5 border-t border-[#eef1f9] pt-1.5">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                openSignOutConfirm();
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-[#d9483b] transition-colors hover:bg-[#fdf2f0]"
+            >
+              <LogOut className="size-[17px]" strokeWidth={1.9} aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 1: See All Notifications */}
+      <Dialog
+        open={activeModal === "all-notifications"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+      >
+        <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-[18px] font-semibold text-[#1c224c]">
+              All Notifications
+            </DialogTitle>
+            <DialogDescription className="text-[13px] text-[#737b9c]">
+              Review, filter, and manage alerts from I-SAY classroom boxes and teachers.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center justify-between border-b border-[#eef1f9]">
+            <div className="flex gap-5">
               <button
                 type="button"
-                onClick={() => setNotifTab("all")}
+                onClick={() => setModalFilter("all")}
                 className={cn(
-                  "cursor-pointer border-b-2 py-2.5 text-[12.5px] font-medium transition-colors",
-                  notifTab === "all"
-                    ? "border-[#4c59e8] text-[#4c59e8]"
-                    : "border-transparent text-[#767e9e] hover:text-[#1c224c]"
+                  "cursor-pointer border-b-2 pb-2.5 text-[13px] font-medium transition-colors",
+                  modalFilter === "all"
+                    ? "border-[#4c59e8] font-semibold text-[#4c59e8]"
+                    : "border-transparent text-[#737b9c] hover:text-[#1c224c]"
                 )}
               >
                 All ({notifications.length})
               </button>
               <button
                 type="button"
-                onClick={() => setNotifTab("unread")}
+                onClick={() => setModalFilter("unread")}
                 className={cn(
-                  "cursor-pointer border-b-2 py-2.5 text-[12.5px] font-medium transition-colors",
-                  notifTab === "unread"
-                    ? "border-[#4c59e8] text-[#4c59e8]"
-                    : "border-transparent text-[#767e9e] hover:text-[#1c224c]"
+                  "cursor-pointer border-b-2 pb-2.5 text-[13px] font-medium transition-colors",
+                  modalFilter === "unread"
+                    ? "border-[#4c59e8] font-semibold text-[#4c59e8]"
+                    : "border-transparent text-[#737b9c] hover:text-[#1c224c]"
                 )}
               >
                 Unread ({unreadCount})
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setToastsEnabled(!toastsEnabled)}
-              className="inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-medium text-[#767e9e] transition-colors hover:text-[#1c224c]"
-              title="Toggle pop-up alert banners"
-            >
-              {toastsEnabled ? (
-                <>
-                  <Bell className="size-3" aria-hidden="true" />
-                  <span>Alerts on</span>
-                </>
-              ) : (
-                <>
-                  <BellOff className="size-3" aria-hidden="true" />
-                  <span>Muted</span>
-                </>
+            <div className="flex items-center gap-2 pb-2">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  className="cursor-pointer text-[12px] font-semibold text-[#4c59e8] hover:underline"
+                >
+                  Mark all read
+                </button>
               )}
-            </button>
+              {notifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="cursor-pointer text-[12px] font-medium text-[#c95a49] hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Notification Items */}
-          <div className="max-h-[340px] overflow-y-auto">
-            {visibleNotifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f6fc] text-[#7c84a4]">
-                  <CheckCheck className="size-5" aria-hidden="true" />
-                </span>
-                <p className="mt-3 text-[13.5px] font-medium text-[#1c224c]">
-                  {notifTab === "unread" ? "No unread notifications" : "All caught up"}
-                </p>
-                <p className="mt-1 text-[12px] text-[#767e9e]">
-                  Updates from classroom boxes and teachers will appear here.
-                </p>
-              </div>
+          <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+            {modalNotifications.length === 0 ? (
+              <p className="py-10 text-center text-[13px] text-[#767e9e]">
+                {modalFilter === "unread"
+                  ? "No unread notifications."
+                  : "No notifications yet."}
+              </p>
             ) : (
-              <ul className="divide-y divide-[#eef1f9]">
-                {visibleNotifications.map((item) => (
-                  <li
-                    key={item.id}
-                    className={cn(
-                      "group flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-[#f8f9fe]",
-                      !item.read && "bg-[#f6f8ff]/70"
-                    )}
-                  >
-                    <NotificationIcon category={item.category} />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
+              modalNotifications.map((item) => (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl border p-3.5 transition-colors",
+                    !item.read
+                      ? "border-[#e1e6fc] bg-[#f6f8ff]"
+                      : "border-[#eef1f9] bg-white"
+                  )}
+                >
+                  <NotificationAvatar
+                    category={item.category}
+                    unread={!item.read}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[13.5px] font-semibold text-[#1c224c]">
+                        {item.title}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => dismissNotification(item.id)}
+                        aria-label="Dismiss"
+                        className="cursor-pointer rounded p-0.5 text-[#8d95b5] hover:bg-[#eef1fa] hover:text-[#1c224c]"
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="mt-0.5 text-[12.5px] text-[#6b7394]">
+                      {item.description}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between text-[11.5px]">
+                      <span className="text-[#8d95b5]">{item.timestamp}</span>
+                      <div className="flex items-center gap-3">
                         <button
                           type="button"
                           onClick={() => toggleRead(item.id)}
-                          className="cursor-pointer text-left"
+                          className="cursor-pointer font-medium text-[#4c59e8] hover:underline"
                         >
-                          <p
-                            className={cn(
-                              "text-[13px] leading-snug text-[#1c224c]",
-                              !item.read ? "font-semibold" : "font-medium"
-                            )}
-                          >
-                            {item.title}
-                          </p>
+                          {item.read ? "Mark unread" : "Mark read"}
                         </button>
-
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => toggleRead(item.id)}
-                            aria-label={
-                              item.read ? "Mark as unread" : "Mark as read"
-                            }
-                            title={item.read ? "Mark as unread" : "Mark as read"}
-                            className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-[#e8ecfc]"
-                          >
-                            <span
-                              className={cn(
-                                "h-2 w-2 rounded-full transition-colors",
-                                !item.read ? "bg-[#4c59e8]" : "bg-[#d4daf0]"
-                              )}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => dismissNotification(item.id)}
-                            aria-label="Dismiss notification"
-                            className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-[#9aa2c2] opacity-70 transition-all hover:bg-[#eef1fa] hover:text-[#1c224c] group-hover:opacity-100"
-                          >
-                            <X className="size-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <p className="mt-0.5 text-[12px] leading-relaxed text-[#737b9c]">
-                        {item.description}
-                      </p>
-
-                      <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-[#8d95b5]">
-                          {item.timestamp}
-                        </span>
                         {item.actionHref && item.actionLabel && (
                           <Link
                             href={item.actionHref}
                             onClick={() => {
                               markAsRead(item.id);
-                              setOpenMenu(null);
+                              setActiveModal(null);
                             }}
-                            className="text-[11.5px] font-semibold text-[#4c59e8] hover:underline"
+                            className="font-semibold text-[#4c59e8] hover:underline"
                           >
                             {item.actionLabel} →
                           </Link>
                         )}
                       </div>
                     </div>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                </div>
+              ))
             )}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {/* Profile Dropdown Menu */}
-      {openMenu === "profile" && (
-        <div
-          role="menu"
-          aria-label="Profile menu"
-          className="isay-enter-1 absolute top-12 right-0 z-40 w-[250px] overflow-hidden rounded-2xl border border-[#e3e8f6] bg-white p-1.5 shadow-[0_20px_50px_-18px_rgba(20,25,66,0.22)]"
-        >
-          <div className="border-b border-[#eef1f9] px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-[13.5px] font-semibold text-[#1c224c]">
-                Ariane Pauline
-              </p>
-              <span className="shrink-0 rounded-full bg-[#eef1fe] px-2 py-0.5 text-[10.5px] font-semibold text-[#4c59e8]">
-                Admin
-              </span>
-            </div>
-            <p className="mt-0.5 truncate text-[12px] text-[#767e9e]">
-              admin@school.edu.ph
-            </p>
-          </div>
-
-          <div className="py-1">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpenMenu(null);
-                setProfileDialogOpen(true);
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#2d3566] transition-colors hover:bg-[#f4f6fd] hover:text-[#1c224c]"
-            >
-              <User className="size-4 text-[#6c759c]" aria-hidden="true" />
-              <span>My profile</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setToastsEnabled(!toastsEnabled);
-                setOpenMenu(null);
-              }}
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-[13px] font-medium text-[#2d3566] transition-colors hover:bg-[#f4f6fd] hover:text-[#1c224c]"
-            >
-              <span className="flex items-center gap-2.5">
-                <Settings className="size-4 text-[#6c759c]" aria-hidden="true" />
-                <span>Toast alerts</span>
-              </span>
-              <span className="text-[11px] font-semibold text-[#4c59e8]">
-                {toastsEnabled ? "On" : "Off"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                addNotification({
-                  title: "Grade 7 room checked in",
-                  description: "I-SAY box synced 200 ASL signs over School Wi-Fi.",
-                  category: "success",
-                  actionLabel: "View device",
-                  actionHref: "/devices",
-                });
-                setOpenMenu(null);
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#2d3566] transition-colors hover:bg-[#f4f6fd] hover:text-[#1c224c]"
-            >
-              <Sparkles className="size-4 text-[#6c759c]" aria-hidden="true" />
-              <span>Test notification</span>
-            </button>
-          </div>
-
-          <div className="border-t border-[#eef1f9] pt-1">
-            <Link
-              href="/"
-              role="menuitem"
-              onClick={() => setOpenMenu(null)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#c95a49] transition-colors hover:bg-[#fdf2f0]"
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              <span>Sign out</span>
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Admin Profile Details Modal */}
-      <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
+      {/* Modal 2: Administrator Profile */}
+      <Dialog
+        open={activeModal === "profile"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+      >
         <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-[18px] font-semibold text-[#1c224c]">
@@ -471,13 +668,13 @@ export function AdminTopbarActions() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="mt-2 flex items-center gap-3.5 rounded-xl border border-[#eef1f9] bg-[#f8f9fe] p-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5c63ee] to-[#464dd6] text-[15px] font-semibold text-white">
-              AP
+          <div className="mt-1 flex items-center gap-3.5 rounded-xl border border-[#eef1f9] bg-[#f8f9fe] p-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#dde3fd] text-[18px] font-bold text-[#464dd6]">
+              A
             </span>
             <div>
-              <p className="text-[14px] font-semibold text-[#1c224c]">
-                Ariane Pauline
+              <p className="text-[14.5px] font-semibold text-[#1c224c]">
+                Ariane Fetalvo
               </p>
               <p className="text-[12.5px] text-[#737b9c]">admin@school.edu.ph</p>
             </div>
@@ -491,12 +688,182 @@ export function AdminTopbarActions() {
               </dd>
             </div>
             <div className="rounded-xl border border-[#eef1f9] p-3">
-              <dt className="text-[#7c84a4]">Program Focus</dt>
+              <dt className="text-[#7c84a4]">Learning Focus</dt>
               <dd className="mt-0.5 font-semibold text-[#1c224c]">
                 Basic English (9–13)
               </dd>
             </div>
           </dl>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal 3: Notification Preferences */}
+      <Dialog
+        open={activeModal === "preferences"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+      >
+        <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[18px] font-semibold text-[#1c224c]">
+              Notification Preferences
+            </DialogTitle>
+            <DialogDescription className="text-[13px] text-[#737b9c]">
+              Choose which school events appear in your notification bar.
+            </DialogDescription>
+          </DialogHeader>
+
+          <ul className="divide-y divide-[#eef1f9]">
+            {PREF_ROWS.map((row) => {
+              const enabled = preferences[row.key];
+              return (
+                <li
+                  key={row.key}
+                  className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1"
+                >
+                  <div>
+                    <p className="text-[13.5px] font-medium text-[#1c224c]">
+                      {row.label}
+                    </p>
+                    <p className="text-[12px] text-[#737b9c]">{row.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    onClick={() => updatePreference(row.key, !enabled)}
+                    className={cn(
+                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c59e8]",
+                      enabled ? "bg-[#4c59e8]" : "bg-[#d6dcf0]"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform",
+                        enabled ? "translate-x-5.5" : "translate-x-1"
+                      )}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal 4: School Settings */}
+      <Dialog
+        open={activeModal === "school-settings"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+      >
+        <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[18px] font-semibold text-[#1c224c]">
+              School Settings
+            </DialogTitle>
+            <DialogDescription className="text-[13px] text-[#737b9c]">
+              Default classroom configuration for paired I-SAY boxes.
+            </DialogDescription>
+          </DialogHeader>
+
+          <dl className="space-y-3 text-[13px]">
+            <div className="flex items-center justify-between rounded-xl border border-[#eef1f9] px-3.5 py-3">
+              <dt className="text-[#737b9c]">Default Network</dt>
+              <dd className="font-semibold text-[#1c224c]">School Wi-Fi</dd>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#eef1f9] px-3.5 py-3">
+              <dt className="text-[#737b9c]">Fallback Mode</dt>
+              <dd className="font-semibold text-[#1c224c]">
+                ESP32-S3 Hotspot-Only
+              </dd>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#eef1f9] px-3.5 py-3">
+              <dt className="text-[#737b9c]">Target Learners</dt>
+              <dd className="font-semibold text-[#1c224c]">
+                Basic English (Ages 9–13)
+              </dd>
+            </div>
+          </dl>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal 5: Give Feedback / Report a Bug */}
+      <Dialog
+        open={activeModal === "feedback"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+      >
+        <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[18px] font-semibold text-[#1c224c]">
+              {feedbackType === "bug" ? "Report a Bug" : "Give Feedback"}
+            </DialogTitle>
+            <DialogDescription className="text-[13px] text-[#737b9c]">
+              {feedbackType === "bug"
+                ? "Let us know if a classroom box or admin page is not behaving as expected."
+                : "Share suggestions to improve the I-SAY Admin experience."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleFeedbackSubmit} className="mt-1 space-y-4">
+            <textarea
+              rows={4}
+              required
+              value={feedbackText}
+              onChange={(e) => setFeedbackText(e.target.value)}
+              placeholder={
+                feedbackType === "bug"
+                  ? "Describe what happened..."
+                  : "Share your thoughts..."
+              }
+              className="w-full resize-none rounded-xl border border-[#d6dcf0] bg-white p-3 text-[13.5px] text-[#1c224c] placeholder:text-[#8d95b5] outline-none transition-colors focus:border-[#4c59e8] focus:ring-2 focus:ring-[#4c59e8]/15"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="h-9 cursor-pointer rounded-lg border border-[#dfe4f6] bg-white px-4 text-[13px] font-medium text-[#47507d] hover:bg-[#f6f7fd]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-9 cursor-pointer rounded-lg bg-gradient-to-b from-[#5c63ee] to-[#464dd6] px-4 text-[13px] font-semibold text-white hover:brightness-105"
+              >
+                Submit
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal 6: Release Notes */}
+      <Dialog
+        open={activeModal === "release-notes"}
+        onOpenChange={(open) => !open && setActiveModal(null)}
+      >
+        <DialogContent className="rounded-2xl border border-[#e3e8f6] bg-white p-6 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[18px] font-semibold text-[#1c224c]">
+              I-SAY Admin Release Notes
+            </DialogTitle>
+            <DialogDescription className="text-[13px] text-[#737b9c]">
+              Version 1.0 — December 2026
+            </DialogDescription>
+          </DialogHeader>
+
+          <ul className="space-y-2.5 text-[13px] text-[#47507d]">
+            <li className="rounded-xl bg-[#f7f8fe] px-3.5 py-2.5">
+              <span className="font-semibold text-[#1c224c]">Dashboard:</span>{" "}
+              Monitor classroom boxes, sign review tasks, and teacher invitations.
+            </li>
+            <li className="rounded-xl bg-[#f7f8fe] px-3.5 py-2.5">
+              <span className="font-semibold text-[#1c224c]">Devices:</span>{" "}
+              Register Android TV boxes, filter by status, and verify live connections.
+            </li>
+            <li className="rounded-xl bg-[#f7f8fe] px-3.5 py-2.5">
+              <span className="font-semibold text-[#1c224c]">Notifications:</span>{" "}
+              Real-time unread alerts, read/unread management, and alert preferences.
+            </li>
+          </ul>
         </DialogContent>
       </Dialog>
     </div>
